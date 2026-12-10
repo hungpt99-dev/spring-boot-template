@@ -32,6 +32,22 @@
 set -euf
 [ "${MVNW_VERBOSE-}" != debug ] || set -x
 
+# Resolve a JDK when the environment provides none. CI images often ship a JDK
+# off-PATH (e.g. /opt/jdk21); without this Maven's launcher aborts with
+# "The JAVA_HOME environment variable is not defined correctly".
+if ! command -v javac >/dev/null 2>&1; then
+  set +f
+  for javaHome in ${JAVA_HOME-} /usr/lib/jvm/* /opt/jdk* /opt/java/* "${HOME-}/.sdkman/candidates/java/current"; do
+    if [ -x "$javaHome/bin/java" ] && [ -x "$javaHome/bin/javac" ]; then
+      JAVA_HOME="$javaHome"
+      PATH="$JAVA_HOME/bin:$PATH"
+      export JAVA_HOME PATH
+      break
+    fi
+  done
+  set -f
+fi
+
 # OS specific support.
 native_path() { printf %s\\n "$1"; }
 case "$(uname)" in
