@@ -46,7 +46,7 @@ class IdempotencyFilterTest {
 		mvc.perform(post("/api/v1/products").contentType(MediaType.APPLICATION_JSON)
 			.header("Idempotency-Key", "key-1")
 			.content(body))
-			.andExpect(status().isOk())
+			.andExpect(status().isCreated())
 			.andExpect(header().string("Idempotency-Key", "replayed"))
 			.andExpect(content().json("""
 					{"name":"Widget"}"""));
