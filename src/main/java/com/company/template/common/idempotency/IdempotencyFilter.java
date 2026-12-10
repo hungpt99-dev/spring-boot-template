@@ -49,9 +49,9 @@ public class IdempotencyFilter extends OncePerRequestFilter {
 		String key = scope(request.getHeader(HEADER), request);
 		var replay = store.find(key);
 		if (replay.isPresent()) {
-			response.setStatus(HttpServletResponse.SC_OK);
+			response.setStatus(replay.get().status());
 			response.setHeader(HEADER, "replayed");
-			response.getOutputStream().write(replay.get().getBytes(StandardCharsets.UTF_8));
+			response.getOutputStream().write(replay.get().body().getBytes(StandardCharsets.UTF_8));
 			return;
 		}
 		ContentCachingResponseWrapper wrapped = new ContentCachingResponseWrapper(response);

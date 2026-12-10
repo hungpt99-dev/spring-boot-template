@@ -1,5 +1,6 @@
 package com.company.template.common.idempotency;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
@@ -15,9 +16,13 @@ import org.springframework.stereotype.Component;
  */
 public interface IdempotencyStore {
 
-	Optional<String> find(String key);
+	Optional<StoredResponse> find(String key);
 
 	void save(String key, String responseBody, int status);
+
+	/** Stored response replay: original body and status code. */
+	record StoredResponse(String body, int status) {
+	}
 
 	/**
 	 * In-memory implementation: single instance only. Clustered deploys must provide a
@@ -35,23 +40,26 @@ public interface IdempotencyStore {
 
 		private final Duration ttl;
 
-		public InMemoryIdempotencyStore(@Value("${app.idempotency.ttl:PT24H}") Duration ttl) {
+		private final Clock clock;
+
+		public InMemoryIdempotencyStore(@Value("${app.idempotency.ttl:PT24H}") Duration ttl, Clock clock) {
 			this.ttl = ttl;
+			this.clock = clock;
 		}
 
 		@Override
-		public Optional<String> find(String key) {
+		public Optional<StoredResponse> find(String key) {
 			Entry entry = entries.get(key);
-			if (entry == null || Instant.now().isAfter(entry.expiresAt())) {
+			if (entry == null || clock.instant().isAfter(entry.expiresAt())) {
 				entries.remove(key);
 				return Optional.empty();
 			}
-			return Optional.of(entry.body());
+			return Optional.of(new StoredResponse(entry.body(), entry.status()));
 		}
 
 		@Override
 		public void save(String key, String responseBody, int status) {
-			entries.put(key, new Entry(responseBody, status, Instant.now().plus(ttl)));
+			entries.put(key, new Entry(responseBody, status, clock.instant().plus(ttl)));
 		}
 
 	}
