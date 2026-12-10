@@ -3,9 +3,10 @@
 FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /workspace
 COPY pom.xml .
+COPY config ./config
 COPY src ./src
 RUN --mount=type=cache,target=/root/.m2 mvn -B -DskipTests package \
- && java -Djarmode=layertools -jar target/*.jar extract --destination target/extracted
+ && java -Djarmode=tools -jar target/*.jar extract --layers --launcher --destination target/extracted
 
 FROM eclipse-temurin:21-jre-jammy AS runtime
 RUN groupadd -r app && useradd -r -g app appuser
