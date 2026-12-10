@@ -33,6 +33,15 @@
     <checkstyle.version>14.3.0</checkstyle.version>
     <maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
     <cyclonedx.version>2.9.3</cyclonedx.version>
+    <!-- Transitive overrides: the Boot 4.1.1 BOM resolves versions flagged by
+         the CI Trivy gate (HIGH/CRITICAL). Bump these as the BOM catches up.
+         tomcat/snappy/lz4 are BOM-unmanaged; the jackson-*-bom properties
+         narrow the BOM's imported Jackson versions (parent properties win). -->
+    <tomcat.version>11.0.25</tomcat.version>
+    <snappy-java.version>1.1.10.9</snappy-java.version>
+    <lz4-java.version>1.11.4</lz4-java.version>
+    <jackson-2-bom.version>2.21.7</jackson-2-bom.version>
+    <jackson-bom.version>3.1.7</jackson-bom.version>
   </properties>
 
   <dependencies>
@@ -173,6 +182,23 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+
+  <!-- Override transitive versions that the Boot BOM does not manage and the
+       CI Trivy gate flags. See the matching properties above. -->
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>org.xerial.snappy</groupId>
+        <artifactId>snappy-java</artifactId>
+        <version>${snappy-java.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>at.yawk.lz4</groupId>
+        <artifactId>lz4-java</artifactId>
+        <version>${lz4-java.version}</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
 
   <build>
     <plugins>
