@@ -15,7 +15,11 @@ import org.springframework.stereotype.Component;
  */
 public interface IdempotencyStore {
 
-	Optional<String> find(String key);
+	/** Stored response for an idempotency key: the original body and status. */
+	record StoredResponse(String body, int status) {
+	}
+
+	Optional<StoredResponse> find(String key);
 
 	void save(String key, String responseBody, int status);
 
@@ -40,13 +44,13 @@ public interface IdempotencyStore {
 		}
 
 		@Override
-		public Optional<String> find(String key) {
+		public Optional<StoredResponse> find(String key) {
 			Entry entry = entries.get(key);
 			if (entry == null || Instant.now().isAfter(entry.expiresAt())) {
 				entries.remove(key);
 				return Optional.empty();
 			}
-			return Optional.of(entry.body());
+			return Optional.of(new StoredResponse(entry.body(), entry.status()));
 		}
 
 		@Override

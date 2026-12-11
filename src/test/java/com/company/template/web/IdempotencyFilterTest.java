@@ -25,11 +25,13 @@ class IdempotencyFilterTest {
 
 	MockMvc mvc;
 
+	IdempotencyStore store;
+
 	CountingService service = new CountingService();
 
 	@BeforeEach
 	void setUp() {
-		IdempotencyStore store = new IdempotencyStore.InMemoryIdempotencyStore(Duration.ofHours(24));
+		store = new IdempotencyStore.InMemoryIdempotencyStore(Duration.ofHours(24));
 		ProductController controller = new ProductController(service);
 		mvc = MockMvcBuilders.standaloneSetup(controller).addFilters(new IdempotencyFilter(store)).build();
 	}
@@ -46,12 +48,26 @@ class IdempotencyFilterTest {
 		mvc.perform(post("/api/v1/products").contentType(MediaType.APPLICATION_JSON)
 			.header("Idempotency-Key", "key-1")
 			.content(body))
-			.andExpect(status().isOk())
+			.andExpect(status().isCreated())
 			.andExpect(header().string("Idempotency-Key", "replayed"))
 			.andExpect(content().json("""
 					{"name":"Widget"}"""));
 
 		assert service.calls == 1 : "service must run once, ran " + service.calls;
+	}
+
+	@Test
+	void storedNon2xxStatusIsReplayed() throws Exception {
+		store.save("anonymous:key-422", """
+				{"detail":"invalid"}""", 422);
+
+		mvc.perform(post("/api/v1/products").contentType(MediaType.APPLICATION_JSON)
+			.header("Idempotency-Key", "key-422")
+			.content("{}"))
+			.andExpect(status().isUnprocessableEntity())
+			.andExpect(header().string("Idempotency-Key", "replayed"))
+			.andExpect(content().json("""
+					{"detail":"invalid"}"""));
 	}
 
 	static class CountingService implements ProductService {
