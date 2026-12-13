@@ -8,7 +8,7 @@ COPY src ./src
 RUN --mount=type=cache,target=/root/.m2 mvn -B -DskipTests package \
  && java -Djarmode=tools -jar target/*.jar extract --layers --launcher --destination target/extracted
 
-FROM eclipse-temurin:21-jre-jammy AS runtime
+FROM eclipse-temurin:22-jre-jammy AS runtime
 RUN groupadd -r app && useradd -r -g app appuser
 WORKDIR /app
 COPY --from=build --chown=appuser:app /workspace/target/extracted/dependencies/ ./
